@@ -39,52 +39,47 @@ public class FileSystemUtil {
     return folder.delete();
 }
 
-    public static void moveItems(List<File> items, File destination){
+    public static void moveItems(List<File> items, File destination) {
         List<File> fileToDelete = new ArrayList<>();
 
-        for(File file : items){
-            if(file.isDirectory()) {
-                try {
-                    folderCopyUsingNIOFilesClass(file, destination);
-                    fileToDelete.add(file);
-                } catch (IOException e) {
-                    System.out.println("Error on coping: " + file);
-                    e.printStackTrace();
-                }
-            }else {
-                try {
-                    fileCopyUsingNIOFilesClass(file, destination);
-                    fileToDelete.add(file);
-                } catch (IOException e) {
-                    System.out.println("Error on item coping");
-                    e.printStackTrace();
-                }
+        for (File file : items) {
+            if (copyItem(file, destination)) {
+                fileToDelete.add(file);
             }
         }
-        for (File item : fileToDelete){
+
+        for (File item : fileToDelete) {
             deleteItem(item);
         }
     }
 
     // TODO: handle duplicated names in copy
-    public static void copyItems(ArrayList<File> items, File destination){
+    public static void copyItems(ArrayList<File> items, File destination) {
+        for (File file : items) {
+            copyItem(file, destination);
+        }
+    }
+    private static boolean copyItem(File file, File destination) {
+        boolean directory = file.isDirectory();
 
-        for(File file : items){
-            if(file.isDirectory()) {
-                try {
-                    folderCopyUsingNIOFilesClass(file, destination);
-                } catch (IOException e) {
-                    System.out.println("Error on coping: " + file);
-                    e.printStackTrace();
-                }
-            }else {
-                try {
-                    fileCopyUsingNIOFilesClass(file, destination);
-                } catch (IOException e) {
-                    System.out.println("Error on item coping");
-                    e.printStackTrace();
-                }
+        try {
+            if (directory) {
+                folderCopyUsingNIOFilesClass(file, destination);
+            } else {
+                fileCopyUsingNIOFilesClass(file, destination);
             }
+
+            return true;
+
+        } catch (IOException e) {
+            if (directory) {
+                System.out.println("Error on coping: " + file);
+            } else {
+                System.out.println("Error on item coping");
+            }
+
+            e.printStackTrace();
+            return false;
         }
     }
 
