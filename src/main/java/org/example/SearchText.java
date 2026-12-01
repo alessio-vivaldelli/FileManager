@@ -5,6 +5,8 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
 public class SearchText extends JLabel {
+    private static final int SEARCH_TIMEOUT_MS = 3000;
+
     private Timer timer;
     private boolean itemExist = true;
 
@@ -42,7 +44,7 @@ public class SearchText extends JLabel {
     }
 
     private void initTimer() {
-        timer = new Timer(3000, new ActionListener() {
+        timer = new Timer(SEARCH_TIMEOUT_MS, new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
                 itemExist = true;

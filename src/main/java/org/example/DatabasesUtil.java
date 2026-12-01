@@ -9,13 +9,16 @@ import java.util.List;
 
 public final class DatabasesUtil {
 
+    private static final int MIN_COLOR_COMPONENT = 64;
+    private static final int COLOR_COMPONENT_RANGE = 190;
+
     private static List<File> shortcutFiles;
     private static List<File> favouriteFiles;
     private static Map<String, List<Integer>> filesTagMap;
     private static Map<Integer, List<String>> tagIdPathMap;
     private static Map<String, Integer> tagsMap;
     private static Map<String, String> tagsColorMap;
-    private static int maxTagID = 0;
+    private static int maxTagId = 0;
 
 
     public static void initDatabaseData(){
@@ -44,33 +47,33 @@ public final class DatabasesUtil {
         sql.closeConnection();
     }
 
-    private static void loadTagInfoData(ResultSet rs){
+    private static void loadTagInfoData(ResultSet resultSet){
         tagsMap = new HashMap<>();
         tagsColorMap = new HashMap<>();
         try {
-            while (rs.next()){
-                int id = rs.getInt("id");
-                String TagName = rs.getString("TagName");
-                String TagColor = rs.getString("TagColor");
-                int TaggedElements = rs.getInt("TaggedElements");
-                maxTagID = id;
-                tagsMap.put(TagName, id);
-                tagsColorMap.put(TagName, TagColor);
+            while (resultSet.next()){
+                int id = resultSet.getInt("id");
+                String tagName = resultSet.getString("TagName");
+                String tagColor = resultSet.getString("TagColor");
+                int taggedElements = resultSet.getInt("TaggedElements");
+                maxTagId = id;
+                tagsMap.put(tagName, id);
+                tagsColorMap.put(tagName, tagColor);
             }
         }catch (Exception e){
             System.out.println(e.getMessage());
         }
     }
 
-    private static void loadTagsData(ResultSet rs) {
+    private static void loadTagsData(ResultSet resultSet) {
         filesTagMap = new HashMap<>();
         tagIdPathMap = new HashMap<>();
         List<String> toDelete = new ArrayList<>();
 
         try {
-            while (rs.next()) {
-                int tagId = rs.getInt("TagID");
-                String filePath = rs.getString("FilePath");
+            while (resultSet.next()) {
+                int tagId = resultSet.getInt("TagID");
+                String filePath = resultSet.getString("FilePath");
 
                 if (!(new File(filePath)).exists()) {
                     toDelete.add(filePath);
@@ -87,7 +90,7 @@ public final class DatabasesUtil {
             removeFileFromTables(s);
         }
     }
-    private static void loadFavouritesData(ResultSet rs){
+    private static void loadFavouritesData(ResultSet resultSet){
 
         shortcutFiles = new ArrayList<>();
         File file = new File("Favourite"){
@@ -101,19 +104,19 @@ public final class DatabasesUtil {
         List<String> toDelete = new ArrayList<>();
 
         try {
-            while (rs.next()){
-//                int id = rs.getInt("id");
-                boolean isShortcut = rs.getBoolean("isShortcut");
-//                String DisplayName = rs.getString("DisplayName");
-                String FolderPath = rs.getString("FolderPath");
-                if(!(new File(FolderPath)).exists()){
-                    toDelete.add(FolderPath);
+            while (resultSet.next()){
+//                int id = resultSet.getInt("id");
+                boolean isShortcut = resultSet.getBoolean("isShortcut");
+//                String DisplayName = resultSet.getString("DisplayName");
+                String folderPath = resultSet.getString("FolderPath");
+                if(!(new File(folderPath)).exists()){
+                    toDelete.add(folderPath);
                     continue;
                 }
                 if(isShortcut){
-                    shortcutFiles.add(new File(FolderPath));
+                    shortcutFiles.add(new File(folderPath));
                 }else {
-                    favouriteFiles.add(new File(FolderPath));
+                    favouriteFiles.add(new File(folderPath));
                 }
             }
         }catch (Exception e){
@@ -145,14 +148,14 @@ public final class DatabasesUtil {
     }
 
     public static List<String> getSubsTags(File file){
-        List<Integer> r = filesTagMap.get(file.getPath());
-        List<String> res = new ArrayList<>();
-        if(r == null){return res;}
-        r.forEach( (id) -> {
-            res.add(getTagStringFromID(id));
+        List<Integer> tagIds = filesTagMap.get(file.getPath());
+        List<String> tagNames = new ArrayList<>();
+        if(tagIds == null){return tagNames;}
+        tagIds.forEach( (id) -> {
+            tagNames.add(getTagStringFromID(id));
         });
 
-        return res;
+        return tagNames;
     }
 
     public static boolean isFileFavourite(File file){return favouriteFiles.contains(file);}
@@ -187,15 +190,15 @@ public final class DatabasesUtil {
         SQLiteManage sql = new SQLiteManage();
         sql.removeTagFromFile(filePath, getTagIdFromString(tag));
 
-        List<Integer> tmp = filesTagMap.get(filePath);
-        tmp.remove(tmp.indexOf(getTagIdFromString(tag)));
-        if(tmp.isEmpty()){filesTagMap.remove(filePath);}
-        else {filesTagMap.put(filePath, tmp);}
+        List<Integer> fileTagIds = filesTagMap.get(filePath);
+        fileTagIds.remove(fileTagIds.indexOf(getTagIdFromString(tag)));
+        if(fileTagIds.isEmpty()){filesTagMap.remove(filePath);}
+        else {filesTagMap.put(filePath, fileTagIds);}
 
-        List<String> tmp2 = tagIdPathMap.get(getTagIdFromString(tag));
-        tmp2.remove(filePath);
-        if(tmp2.isEmpty()){tagIdPathMap.remove(getTagIdFromString(tag));}
-        else {tagIdPathMap.put(getTagIdFromString(tag), tmp2);}
+        List<String> tagFilePaths = tagIdPathMap.get(getTagIdFromString(tag));
+        tagFilePaths.remove(filePath);
+        if(tagFilePaths.isEmpty()){tagIdPathMap.remove(getTagIdFromString(tag));}
+        else {tagIdPathMap.put(getTagIdFromString(tag), tagFilePaths);}
 
         sql.closeConnection();
     }
@@ -207,28 +210,28 @@ public final class DatabasesUtil {
         sql.closeConnection();
     }
 
-    public static void  newTag(String TagName){
+    public static void  newTag(String tagName){
         SQLiteManage sql = new SQLiteManage();
-        maxTagID++;
-        String TagColor = generateNewColor();
-        sql.insertRowIntoTagInfo(TagName, TagColor, -1);
-        tagsMap.put(TagName, maxTagID);
-        tagsColorMap.put(TagName, TagColor);
+        maxTagId++;
+        String tagColor = generateNewColor();
+        sql.insertRowIntoTagInfo(tagName, tagColor, -1);
+        tagsMap.put(tagName, maxTagId);
+        tagsColorMap.put(tagName, tagColor);
         sql.closeConnection();
     }
 
-    public static void  newTag(String TagName, String TagColor){
+    public static void  newTag(String tagName, String tagColor){
         SQLiteManage sql = new SQLiteManage();
-        maxTagID++;
-        sql.insertRowIntoTagInfo(TagName, TagColor, -1);
-        tagsMap.put(TagName, maxTagID);
-        tagsColorMap.put(TagName, TagColor);
+        maxTagId++;
+        sql.insertRowIntoTagInfo(tagName, tagColor, -1);
+        tagsMap.put(tagName, maxTagId);
+        tagsColorMap.put(tagName, tagColor);
         sql.closeConnection();
     }
 
-    public static void deleteTag(String TagName){
+    public static void deleteTag(String tagName){
         SQLiteManage sql = new SQLiteManage();
-        sql.deleteTag(TagName);
+        sql.deleteTag(tagName);
 
         loadTagInfoData(sql.getTableContent(SQLiteManage.TAG_INFO_TABLE));
         loadTagsData(sql.getTableContent(SQLiteManage.TAG_TABLE));
@@ -248,15 +251,15 @@ public final class DatabasesUtil {
         sql.closeConnection();
     }
 
-    public static String getTagStringFromID(int tagID){
-        String res = null;
+    public static String getTagStringFromID(int tagId){
+        String tagName = null;
         for (Map.Entry<String, Integer> entry : tagsMap.entrySet()) {
-            if (entry.getValue() == tagID) {
-                res = entry.getKey();
+            if (entry.getValue() == tagId) {
+                tagName = entry.getKey();
                 break;
             }
         }
-        return res;
+        return tagName;
     }
 
     public static int getTagIdFromString(String tag){return tagsMap.get(tag);}
@@ -276,30 +279,29 @@ public final class DatabasesUtil {
     }
 
     public static String generateNewColor(){
-        Random rand = new Random();
+        Random random = new Random();
 
-        int base = 64; // 50% brightness
-        int r = base + rand.nextInt(190);
-        int g = base + rand.nextInt(190);
-        int b = base + rand.nextInt(190);
+        int red = MIN_COLOR_COMPONENT + random.nextInt(COLOR_COMPONENT_RANGE);
+        int green = MIN_COLOR_COMPONENT + random.nextInt(COLOR_COMPONENT_RANGE);
+        int blue = MIN_COLOR_COMPONENT + random.nextInt(COLOR_COMPONENT_RANGE);
 
-        Color pastelColor = new Color(r, g, b);
+        Color pastelColor = new Color(red, green, blue);
 
         while ((colorExist(colorToHEX(pastelColor)))){
-            r = base + rand.nextInt(190);
-            g = base + rand.nextInt(190);
-            b = base + rand.nextInt(190);
-            pastelColor = new Color(r, g, b);
+            red = MIN_COLOR_COMPONENT + random.nextInt(COLOR_COMPONENT_RANGE);
+            green = MIN_COLOR_COMPONENT + random.nextInt(COLOR_COMPONENT_RANGE);
+            blue = MIN_COLOR_COMPONENT + random.nextInt(COLOR_COMPONENT_RANGE);
+            pastelColor = new Color(red, green, blue);
         }
 
         return colorToHEX(pastelColor);
     }
 
     public static String colorToHEX(Color color){
-        int r = color.getRed();
-        int g = color.getGreen();
-        int b = color.getBlue();
-        return String.format("#%02X%02X%02X", r, g, b);
+        int red = color.getRed();
+        int green = color.getGreen();
+        int blue = color.getBlue();
+        return String.format("#%02X%02X%02X", red, green, blue);
     }
 
     public static Map<String, List<Integer>> getFilesTagMap(){return filesTagMap;}
@@ -309,18 +311,18 @@ public final class DatabasesUtil {
     public static Map<String, String> getTagsColorMap() {return tagsColorMap;}
 
     public static List<File> getFilesFromTags(List<String> selectedTags){
-        Set<File> res = new HashSet<>();
+        Set<File> matchingFiles = new HashSet<>();
         selectedTags.forEach((tag) -> {
             List<String> list = tagIdPathMap.get(getTagIdFromString(tag));
             if(list != null) {
                 for (String path : list) {
                     File f = new File(path);
-                    res.add(f);
+                    matchingFiles.add(f);
                 }
             }
         });
 
-        return res.stream().toList();
+        return matchingFiles.stream().toList();
     }
     private static void addTagAssociation(String filePath, int tagId) {
         filesTagMap.computeIfAbsent(filePath, key -> new ArrayList<>())
