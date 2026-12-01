@@ -72,6 +72,16 @@ class DatabasesUtilTest {
             assertEquals(List.of(first),
                     DatabasesUtil.getFilesFromTags(
                             List.of("Personal")));
+            String color = DatabasesUtil.generateNewColor();
+            assertTrue(color.matches("#[0-9A-F]{6}"));
+
+            int red = Integer.parseInt(color.substring(1, 3), 16);
+            int green = Integer.parseInt(color.substring(3, 5), 16);
+            int blue = Integer.parseInt(color.substring(5, 7), 16);
+
+            assertTrue(red >= 64 && red <= 253);
+            assertTrue(green >= 64 && green <= 253);
+            assertTrue(blue >= 64 && blue <= 253);
 
         } finally {
             System.setProperty("user.home", originalHome);
