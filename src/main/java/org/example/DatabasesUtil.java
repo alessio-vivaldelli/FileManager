@@ -62,50 +62,31 @@ public final class DatabasesUtil {
         }
     }
 
-    private static void loadTagsData(ResultSet rs){
+    private static void loadTagsData(ResultSet rs) {
         filesTagMap = new HashMap<>();
         tagIdPathMap = new HashMap<>();
         List<String> toDelete = new ArrayList<>();
 
         try {
-            while (rs.next()){
-                int id = rs.getInt("id");
-                int TagID = rs.getInt("TagID");
-                String FilePath = rs.getString("FilePath");
-                if(!(new File(FilePath)).exists()){
-                    toDelete.add(FilePath);
+            while (rs.next()) {
+                int tagId = rs.getInt("TagID");
+                String filePath = rs.getString("FilePath");
+
+                if (!(new File(filePath)).exists()) {
+                    toDelete.add(filePath);
                     continue;
                 }
-                if(filesTagMap.containsKey(FilePath)){
-                    List<Integer> tmp = filesTagMap.get(FilePath);
-                    tmp.add(TagID);
-                    filesTagMap.put(FilePath, tmp);
-                }
-                else {
-                    List<Integer> tmp = new ArrayList<>();
-                    tmp.add(TagID);
-                    filesTagMap.put(FilePath, tmp);
-                }
 
-                if(tagIdPathMap.containsKey(TagID)){
-                    List<String> tmp = tagIdPathMap.get(TagID);
-                    tmp.add(FilePath);
-                    tagIdPathMap.put(TagID, tmp);
-                }
-                else {
-                    List<String> tmp = new ArrayList<>();
-                    tmp.add(FilePath);
-                    tagIdPathMap.put(TagID, tmp);
-                }
+                addTagAssociation(filePath, tagId);
             }
-        }catch (Exception e){
+        } catch (Exception e) {
             System.out.println(e.getMessage());
         }
-        for(String s : toDelete){
+
+        for (String s : toDelete) {
             removeFileFromTables(s);
         }
     }
-
     private static void loadFavouritesData(ResultSet rs){
 
         shortcutFiles = new ArrayList<>();
@@ -255,33 +236,14 @@ public final class DatabasesUtil {
         sql.closeConnection();
     }
 
-    public static void newFileTag(String TagName, String FilePath){
+    public static void newFileTag(String tagName, String filePath) {
         SQLiteManage sql = new SQLiteManage();
 
-        sql.insertRowIntoTag(getTagIdFromString(TagName), FilePath);
+        int tagId = getTagIdFromString(tagName);
 
-        int TagID = getTagIdFromString(TagName);
+        sql.insertRowIntoTag(tagId, filePath);
 
-        if(filesTagMap.containsKey(FilePath)){
-            List<Integer> tmp = filesTagMap.get(FilePath);
-            tmp.add(getTagIdFromString(TagName));
-            filesTagMap.put(FilePath, tmp);
-        }else {
-            List<Integer> tmp = new ArrayList<>();
-            tmp.add(getTagIdFromString(TagName));
-            filesTagMap.put(FilePath, tmp);
-        }
-
-        if(tagIdPathMap.containsKey(TagID)){
-            List<String> tmp = tagIdPathMap.get(TagID);
-            tmp.add(FilePath);
-            tagIdPathMap.put(TagID, tmp);
-        }
-        else {
-            List<String> tmp = new ArrayList<>();
-            tmp.add(FilePath);
-            tagIdPathMap.put(TagID, tmp);
-        }
+        addTagAssociation(filePath, tagId);
 
         sql.closeConnection();
     }
@@ -359,5 +321,12 @@ public final class DatabasesUtil {
         });
 
         return res.stream().toList();
+    }
+    private static void addTagAssociation(String filePath, int tagId) {
+        filesTagMap.computeIfAbsent(filePath, key -> new ArrayList<>())
+                .add(tagId);
+
+        tagIdPathMap.computeIfAbsent(tagId, key -> new ArrayList<>())
+                .add(filePath);
     }
 }
